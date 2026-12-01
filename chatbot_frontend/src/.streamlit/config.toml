@@ -1,0 +1,8 @@
+# Navy & sky-blue light theme
+[theme]
+base = "light"
+primaryColor = "#1E40AF"              # navy blue: buttons, links, focus outlines
+backgroundColor = "#F8FAFC"           # near-white page background
+secondaryBackgroundColor = "#E0F2FE"  # sky blue: sidebar, chat input, info boxes
+textColor = "#0F172A"                 # dark slate text
+font = "sans serif"

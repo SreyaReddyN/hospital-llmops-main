@@ -1,0 +1,57 @@
+services:
+  # Local Neo4j graph database. If you'd rather use Neo4j AuraDB (cloud),
+  # see the "Using Neo4j AuraDB instead" section of the README.
+  neo4j:
+    image: neo4j:5.20
+    container_name: hospital-neo4j
+    environment:
+      - NEO4J_AUTH=${NEO4J_USERNAME}/${NEO4J_PASSWORD}
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_dbms_security_procedures_unrestricted=apoc.*
+    ports:
+      - 7474:7474   # Neo4j Browser: http://localhost:7474
+      - 7687:7687   # Bolt
+    volumes:
+      - ./data:/import:ro   # CSVs readable via file:///<name>.csv
+      - neo4j_data:/data
+    # Note: no env_file here on purpose. Neo4j treats every NEO4J_* variable as a
+    # config setting, so passing it NEO4J_URI etc. makes it refuse to start.
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u ${NEO4J_USERNAME} -p ${NEO4J_PASSWORD} 'RETURN 1' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+
+  data-upload:
+    container_name: hospital-data-upload
+    build: hospital_data_upload
+    env_file:
+      - .env
+    depends_on:
+      neo4j:
+        condition: service_healthy
+
+  chatbot-backend:
+    container_name: hospital-chatbot-backend
+    build: chatbot_backend
+    env_file:
+      - .env
+    depends_on:
+      data-upload:
+        condition: service_completed_successfully   # wait until the graph is loaded
+    ports:
+      - 8000:8000
+
+  chatbot-frontend:
+    container_name: hospital-chatbot-frontend
+    build: chatbot_frontend
+    env_file:
+      - .env
+    depends_on:
+      - chatbot-backend
+    ports:
+      - 8501:8501
+
+volumes:
+  neo4j_data:
